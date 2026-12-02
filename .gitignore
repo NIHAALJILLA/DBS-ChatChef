@@ -22,3 +22,5 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Compressed SQL snapshot is intentionally tracked: chatchef.sql.bz2
