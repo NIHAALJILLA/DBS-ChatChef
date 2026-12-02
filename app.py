@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import gzip
 import os
-import shutil
 import sqlite3
 import streamlit as st
 
@@ -30,13 +28,8 @@ QUICK_PROMPTS = [
 def get_shared_db() -> sqlite3.Connection:
     """Open (or build) chatchef.db with thread-safe connection for Streamlit."""
     if not os.path.exists(DB_PATH):
-        compressed_db = DB_PATH + ".gz"
-        if os.path.exists(compressed_db):
-            with gzip.open(compressed_db, "rb") as source, open(DB_PATH, "wb") as target:
-                shutil.copyfileobj(source, target)
-        else:
-            db = build_db(DB_PATH)
-            db.close()
+        db = build_db(DB_PATH)
+        db.close()
     db = sqlite3.connect(DB_PATH, check_same_thread=False)
     add_indexes(db)
     return db
