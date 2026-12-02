@@ -1,32 +1,35 @@
 """DBS ChatChef - chat with a recipe database in plain English.
-NL request -> slots (rule-based NLU) -> parameterised SQL -> SQLite (1,500 seeded recipes).
+NL request -> slots (rule-based NLU) -> parameterised SQL -> SQLite (10,000 seeded recipes).
 Multi-turn: filters persist between messages ("make it vegan", "without onion", "show more").
 
   python chatchef.py          interactive chat
   python chatchef.py --test   self-check (parser + multi-turn)
   python chatchef.py --bench  query latency with vs without indexes
 """
-import difflib, gzip, random, re, shutil, sqlite3, sys, time
+import difflib, random, re, sqlite3, sys, time
 
 DB = "chatchef.db"
-N_RECIPES = 1500
+N_RECIPES = 10000
 
 # ----------------------------------------------------------------- seed data
 # main ingredient: (diet, kcal, protein_g, extra ingredients)
 MAINS = {
     "paneer": ("vegetarian", 260, 18, "cream"), "tofu": ("vegan", 150, 16, "soy sauce"),
+    "tempeh": ("vegan", 195, 19, "tamari"), "quinoa": ("vegan", 180, 8, "lemon"),
     "chickpea": ("vegan", 220, 12, "cumin"), "mushroom": ("vegan", 90, 6, "thyme"),
     "lentil": ("vegan", 200, 14, "turmeric"), "spinach": ("vegan", 70, 5, "nutmeg"),
+    "broccoli": ("vegan", 85, 5, "sesame"), "edamame": ("vegan", 140, 14, "sea salt"),
     "potato": ("vegan", 180, 4, "paprika"), "cauliflower": ("vegan", 100, 6, "coriander"),
     "eggplant": ("vegan", 110, 3, "basil"), "black bean": ("vegan", 210, 14, "lime"),
     "sweet potato": ("vegan", 190, 4, "cinnamon"), "zucchini": ("vegan", 80, 4, "oregano"),
     "egg": ("vegetarian", 160, 13, "butter"), "halloumi": ("vegetarian", 300, 20, "mint"),
     "chicken": ("non-vegetarian", 280, 32, "pepper"), "lamb": ("non-vegetarian", 340, 28, "rosemary"),
+    "beef": ("non-vegetarian", 330, 30, "thyme"), "pork": ("non-vegetarian", 295, 27, "garlic"),
     "shrimp": ("non-vegetarian", 190, 26, "lemon"), "salmon": ("non-vegetarian", 310, 30, "dill"),
     "turkey": ("non-vegetarian", 250, 31, "sage"), "fish": ("non-vegetarian", 220, 27, "parsley"),
 }
 SWEETS = {"mango": 120, "chocolate": 260, "apple": 110, "banana": 130, "coconut": 200,
-          "almond": 230, "carrot": 100, "strawberry": 90}
+          "almond": 230, "carrot": 100, "strawberry": 90, "blueberry": 95, "peach": 105}
 # cuisine -> [(dish pattern, course, group, method)]; group: all / veg (no meat) / sweet
 CUISINES = {
     "indian": [("{m} Curry", "dinner", "all", "Saute onion, ginger and garlic, add spices and tomato, simmer {m} until tender."),
@@ -278,9 +281,6 @@ class Chef:
 # ------------------------------------------------------------------- modes
 def get_db():
     import os
-    if not os.path.exists(DB) and os.path.exists(DB + ".gz"):
-        with gzip.open(DB + ".gz", "rb") as source, open(DB, "wb") as target:
-            shutil.copyfileobj(source, target)
     db = sqlite3.connect(DB) if os.path.exists(DB) else build_db()
     add_indexes(db)
     return db
