@@ -8,6 +8,12 @@ __pycache__/
 venv/
 env/
 
+# Local SQLite runtime database
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
 # Editor and OS files
 .vscode/
 .idea/
@@ -16,5 +22,3 @@ Thumbs.db
 
 # Logs
 *.log
-
-# Keep chatchef.db.gz tracked as the bundled SQLite snapshot.
