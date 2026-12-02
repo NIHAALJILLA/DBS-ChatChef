@@ -26,13 +26,14 @@
 DBS-ChatChef/
 ├── app.py             # Streamlit chat interface
 ├── chatchef.py        # Data generation, SQLite, NLU, SQL, CLI, tests, benchmark
-├── chatchef.db        # Generated locally on first run (not committed)
+├── chatchef.sql.bz2  # Compressed SQLite SQL snapshot (10,000 recipes), restored on first run
+├── chatchef.db        # Local SQLite database restored/generated at runtime
 ├── requirements.txt   # Streamlit dependency
 ├── .gitignore
 └── README.md
 ```
 
-The SQLite file is created automatically when it is missing. It is intentionally treated as local runtime data; the source code can recreate the seeded 10,000-recipe database.
+The repository includes `chatchef.sql.bz2`, a compressed SQL backup of the uploaded 10,000-recipe SQLite database. On first launch, the application restores this snapshot into `chatchef.db`. If the snapshot is unavailable, the source code can generate a fresh seeded 10,000-recipe database.
 
 ## Technology stack
 
@@ -85,11 +86,11 @@ python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-On first run, the app creates `chatchef.db` beside `app.py`, seeds 10,000 recipes, and creates the composite index. Subsequent runs reuse the local database.
+On first run, the app restores `chatchef.db` from the committed `chatchef.sql.bz2` snapshot beside `app.py`. If the snapshot is absent, it generates 10,000 seeded recipes. Subsequent runs reuse the local database.
 
 ## Run the command-line version
 
-The engine can also run without installing Streamlit:
+The engine can also run without installing Streamlit. It restores `chatchef.db` from the committed SQL snapshot when needed, or generates a new seeded database if no snapshot is available:
 
 ```bash
 python chatchef.py
