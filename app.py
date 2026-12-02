@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import bz2
 import os
 import sqlite3
 import streamlit as st
@@ -28,8 +29,15 @@ QUICK_PROMPTS = [
 def get_shared_db() -> sqlite3.Connection:
     """Open (or build) chatchef.db with thread-safe connection for Streamlit."""
     if not os.path.exists(DB_PATH):
-        db = build_db(DB_PATH)
-        db.close()
+        snapshot_path = DB_PATH + ".sql.bz2"
+        if os.path.exists(snapshot_path):
+            db = sqlite3.connect(DB_PATH)
+            with bz2.open(snapshot_path, "rt", encoding="utf-8") as snapshot:
+                db.executescript(snapshot.read())
+            db.close()
+        else:
+            db = build_db(DB_PATH)
+            db.close()
     db = sqlite3.connect(DB_PATH, check_same_thread=False)
     add_indexes(db)
     return db
