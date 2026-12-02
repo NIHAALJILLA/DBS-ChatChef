@@ -26,14 +26,13 @@
 DBS-ChatChef/
 ├── app.py             # Streamlit chat interface
 ├── chatchef.py        # Data generation, SQLite, NLU, SQL, CLI, tests, benchmark
-├── chatchef.sql.bz2  # Compressed SQLite SQL snapshot (10,000 recipes), restored on first run
-├── chatchef.db        # Local SQLite database restored/generated at runtime
+├── chatchef.db        # Generated locally on first run (not committed)
 ├── requirements.txt   # Streamlit dependency
 ├── .gitignore
 └── README.md
 ```
 
-The repository includes `chatchef.sql.bz2`, a compressed SQL backup of the uploaded 10,000-recipe SQLite database. On first launch, the application restores this snapshot into `chatchef.db`. If the snapshot is unavailable, the source code can generate a fresh seeded 10,000-recipe database.
+The SQLite database is generated locally on first run by `chatchef.py` and stored as `chatchef.db`. The database file is not currently committed to this repository. The application can optionally restore a `chatchef.db.sql.bz2` snapshot if one is placed beside the code; otherwise it generates the seeded 10,000-recipe database automatically.
 
 ## Technology stack
 
@@ -86,11 +85,11 @@ python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-On first run, the app restores `chatchef.db` from the committed `chatchef.sql.bz2` snapshot beside `app.py`. If the snapshot is absent, it generates 10,000 seeded recipes. Subsequent runs reuse the local database.
+On first run, the app looks for an optional compressed SQL snapshot named `chatchef.db.sql.bz2`. If it is not present, it generates 10,000 seeded recipes. Subsequent runs reuse the local database.
 
 ## Run the command-line version
 
-The engine can also run without installing Streamlit. It restores `chatchef.db` from the committed SQL snapshot when needed, or generates a new seeded database if no snapshot is available:
+The engine can also run without installing Streamlit. It can restore an optional compressed SQL snapshot if present, or generate a new seeded database if not:
 
 ```bash
 python chatchef.py
