@@ -6,7 +6,7 @@ Multi-turn: filters persist between messages ("make it vegan", "without onion", 
   python chatchef.py --test   self-check (parser + multi-turn)
   python chatchef.py --bench  query latency with vs without indexes
 """
-import difflib, random, re, sqlite3, sys, time
+import bz2, difflib, random, re, sqlite3, sys, time
 
 DB = "chatchef.db"
 N_RECIPES = 10000
@@ -281,6 +281,11 @@ class Chef:
 # ------------------------------------------------------------------- modes
 def get_db():
     import os
+    if not os.path.exists(DB) and os.path.exists(DB + ".sql.bz2"):
+        db = sqlite3.connect(DB)
+        with bz2.open(DB + ".sql.bz2", "rt", encoding="utf-8") as snapshot:
+            db.executescript(snapshot.read())
+        db.close()
     db = sqlite3.connect(DB) if os.path.exists(DB) else build_db()
     add_indexes(db)
     return db
